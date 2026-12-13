@@ -60,8 +60,34 @@ export function buildBookingTemplateVars(
   };
 }
 
+export function toWhatsAppDigits(phone?: string | null): string {
+  if (!phone) return '';
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('03') && digits.length === 11) {
+    return `92${digits.slice(1)}`;
+  }
+  if (digits.startsWith('92')) {
+    return digits;
+  }
+  if (digits.startsWith('3') && digits.length === 10) {
+    return `92${digits}`;
+  }
+  return digits;
+}
+
+export function buildWhatsAppChatUrl(phone?: string | null, text?: string): string | null {
+  const waDigits = toWhatsAppDigits(phone);
+  if (!waDigits || waDigits.length < 10) return null;
+  const base = `https://wa.me/${waDigits}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
+
 export function getWhatsAppSenderLabel(wa?: WhatsAppSettings): string {
   if (wa && wa.isConnected) {
+    if (wa.provider === 'WhatsApp Direct') {
+      return `Sent via: WhatsApp Connected (${wa.businessPhone})`;
+    }
     return `Sent via: Restaurant's WhatsApp API - Connected (${wa.provider})`;
   }
   return 'Sent via: WaitZero Demo';

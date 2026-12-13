@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   Loader2,
+  MessageSquare,
   Minus,
   Plus,
   Receipt,
@@ -38,6 +39,7 @@ import {
   TIME_SLOTS,
   validateBookingDate,
 } from '../utils/validators';
+import { buildWhatsAppChatUrl } from '../utils/whatsapp';
 
 interface BookingFlowPageProps {
   restaurantId: string;
@@ -1297,11 +1299,28 @@ export const BookingFlowPage: React.FC<BookingFlowPageProps> = ({
                 </button>
               </div>
             ) : activeBooking.status === 'Ordered' || activeBooking.status === 'PaymentVerified' ? (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-5 text-sm text-amber-900 space-y-2">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-5 text-sm text-amber-900 space-y-3">
                 <div className="font-bold">Waiting for {restaurant.name} to Approve</div>
                 <p>
                   Your pre-order and 50% advance ({formatPKR(activeBooking.advancePaid)}) are in {restaurant.name}&apos;s Verification Queue. As soon as the restaurant approves, your WhatsApp confirmation will appear below.
                 </p>
+                {(() => {
+                  const waUrl = buildWhatsAppChatUrl(
+                    restaurant.phone,
+                    `Assalam-o-Alaikum ${restaurant.name}, I just submitted advance payment for WaitZero booking ${activeBooking.id} (${activeBooking.date} at ${activeBooking.time}).`
+                  );
+                  return waUrl ? (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-white text-xs font-semibold"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Message {restaurant.name} on WhatsApp
+                    </a>
+                  ) : null;
+                })()}
               </div>
             ) : (
               <div className="space-y-5">
@@ -1315,7 +1334,24 @@ export const BookingFlowPage: React.FC<BookingFlowPageProps> = ({
                   messages={activeBooking.whatsappLog}
                 />
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {(() => {
+                    const waUrl = buildWhatsAppChatUrl(
+                      restaurant.phone,
+                      `Assalam-o-Alaikum ${restaurant.name}, regarding my confirmed WaitZero booking ${activeBooking.id} (${activeBooking.date} at ${activeBooking.time}).`
+                    );
+                    return waUrl ? (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[48px] px-5 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white font-semibold text-sm inline-flex items-center gap-2"
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        Chat on WhatsApp
+                      </a>
+                    ) : <span />;
+                  })()}
                   <button
                     type="button"
                     onClick={() => setStep(6)}
@@ -1662,13 +1698,32 @@ export const BookingFlowPage: React.FC<BookingFlowPageProps> = ({
               )}
 
               {/* Live WhatsApp Feed for Booking */}
-              <div className="pt-4 border-t border-[#E5E7EB]">
+              <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
                 <WhatsAppPanel
                   restaurantName={restaurant.name}
                   customerName={currentUser.name}
                   messages={activeBooking.whatsappLog}
                   title={`${restaurant.name} WhatsApp Updates`}
                 />
+                {(() => {
+                  const waUrl = buildWhatsAppChatUrl(
+                    restaurant.phone,
+                    `Assalam-o-Alaikum ${restaurant.name}, I am checking in regarding my WaitZero booking ${activeBooking.id} (${activeBooking.date} at ${activeBooking.time}).`
+                  );
+                  return waUrl ? (
+                    <div className="flex justify-end">
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[42px] px-4 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        Chat with {restaurant.name} on WhatsApp
+                      </a>
+                    </div>
+                  ) : null;
+                })()}
               </div>
             </div>
           </div>

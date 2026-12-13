@@ -198,7 +198,12 @@ export interface Review {
   createdAt: string;
 }
 
-export type WhatsAppProvider = 'Meta WhatsApp Business API' | 'Twilio' | '360dialog' | 'WATI';
+export type WhatsAppProvider =
+  | 'WhatsApp Direct'
+  | 'Meta WhatsApp Business API'
+  | 'Twilio'
+  | '360dialog'
+  | 'WATI';
 
 export interface WhatsAppSettings {
   id: string;

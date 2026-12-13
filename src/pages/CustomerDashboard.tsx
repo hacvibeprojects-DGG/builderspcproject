@@ -41,6 +41,7 @@ import {
   validatePakPhone,
   validatePassword,
 } from '../utils/validators';
+import { buildWhatsAppChatUrl } from '../utils/whatsapp';
 
 type CustomerTab =
   | 'dashboard'
@@ -603,6 +604,24 @@ export const CustomerDashboard: React.FC<{ navigate: (hash: string) => void }> =
                               Cancel Booking
                             </button>
                           )}
+
+                          {(() => {
+                            const restWaUrl = buildWhatsAppChatUrl(
+                              rest?.phone,
+                              `Assalam-o-Alaikum ${rest?.name || ''}, I have a question about my WaitZero booking ${b.id} (${b.date} at ${b.time}).`
+                            );
+                            return restWaUrl ? (
+                              <a
+                                href={restWaUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-h-[44px] px-4 rounded-xl bg-[#25D366]/15 text-[#065F36] border border-[#25D366]/40 text-xs font-semibold inline-flex items-center gap-1.5"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 text-[#128C7E]" />
+                                WhatsApp Restaurant
+                              </a>
+                            ) : null;
+                          })()}
 
                           {b.status === 'Completed' && (
                             <>

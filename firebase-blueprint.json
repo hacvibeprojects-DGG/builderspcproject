@@ -138,7 +138,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "provider": { "type": "string", "enum": ["Meta WhatsApp Business API", "Twilio", "360dialog", "WATI"] },
+        "provider": { "type": "string", "enum": ["WhatsApp Direct", "Meta WhatsApp Business API", "Twilio", "360dialog", "WATI"] },
         "phoneNumberId": { "type": "string", "maxLength": 120 },
         "wabaId": { "type": "string", "maxLength": 120 },
         "accessToken": { "type": "string", "maxLength": 1000 },

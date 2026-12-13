@@ -92,10 +92,14 @@ void testConnection();
 export function toIsoString(value: unknown, fallback = new Date().toISOString()): string {
   if (!value) return fallback;
   if (typeof value === 'string') return value;
-  if (typeof value === 'object' && value !== null && 'toDate' in value) {
-    const fn = (value as { toDate?: () => Date }).toDate;
-    if (typeof fn === 'function') {
-      return fn().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'object' && value !== null) {
+    const ts = value as { toDate?: () => Date; seconds?: number; nanoseconds?: number };
+    if (typeof ts.toDate === 'function') {
+      return ts.toDate().toISOString();
+    }
+    if (typeof ts.seconds === 'number') {
+      return new Date(ts.seconds * 1000 + Math.floor((ts.nanoseconds || 0) / 1e6)).toISOString();
     }
   }
   return fallback;

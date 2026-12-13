@@ -10,6 +10,7 @@ import {
   verifyPaymentScreenshot,
   writeAppLog,
 } from './lib/geminiService';
+import { handleWhatsAppCloudAction } from './lib/whatsappService';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,6 +79,21 @@ async function startServer() {
           : 500;
       const message = err instanceof Error ? err.message : 'Failed to estimate prep time.';
       writeAppLog('ERROR', 'express.gemini.prep_estimate.error', { message });
+      res.status(statusCode).json({ error: message });
+    }
+  });
+
+  app.post('/api/whatsapp/send', async (req, res) => {
+    try {
+      const result = await handleWhatsAppCloudAction(req.body || {});
+      res.status(result.ok ? 200 : 400).json(result);
+    } catch (err: unknown) {
+      const statusCode =
+        typeof err === 'object' && err !== null && 'statusCode' in err
+          ? Number((err as { statusCode?: number }).statusCode) || 500
+          : 500;
+      const message = err instanceof Error ? err.message : 'WhatsApp Cloud API request failed.';
+      writeAppLog('ERROR', 'express.whatsapp.send.error', { message });
       res.status(statusCode).json({ error: message });
     }
   });

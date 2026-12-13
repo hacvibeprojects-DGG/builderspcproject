@@ -223,7 +223,7 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.restaurantId) &&
-        data.provider in ['Meta WhatsApp Business API', 'Twilio', '360dialog', 'WATI'] &&
+        data.provider in ['WhatsApp Direct', 'Meta WhatsApp Business API', 'Twilio', '360dialog', 'WATI'] &&
         isStringBounded(data.phoneNumberId, 0, 120) &&
         isStringBounded(data.wabaId, 0, 120) &&
         isStringBounded(data.accessToken, 0, 1000) &&

@@ -1897,6 +1897,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             text
           )
         );
+        if (
+          wa?.isConnected &&
+          wa.provider === 'Meta WhatsApp Business API' &&
+          wa.phoneNumberId &&
+          wa.accessToken &&
+          cust.phone
+        ) {
+          void fetch('/api/whatsapp/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'send',
+              provider: wa.provider,
+              phoneNumberId: wa.phoneNumberId,
+              accessToken: wa.accessToken,
+              toPhone: cust.phone,
+              message: text,
+            }),
+          }).catch(() => undefined);
+        }
       })().catch((err) => handleFirestoreError(err, OperationType.UPDATE, `bookings/${bookingId}`));
     },
     [db.bookings, db.restaurants, db.tables, db.users, db.whatsappSettings, persistNotification]

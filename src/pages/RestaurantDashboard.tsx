@@ -9,6 +9,7 @@ import {
   CreditCard,
   Download,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   Loader2,
   Lock,
   MessageSquare,
+  Phone,
   Plus,
   Send,
   ShieldCheck,
@@ -44,6 +46,7 @@ import type {
 import {
   CUISINE_OPTIONS,
   estimateItemPrepMinutes,
+  formatPakPhone,
   formatPKR,
   MENU_CATEGORIES,
   PAKISTAN_CITIES,
@@ -51,7 +54,7 @@ import {
   validatePakPhone,
   validatePassword,
 } from '../utils/validators';
-import { DEFAULT_WHATSAPP_TEMPLATES } from '../utils/whatsapp';
+import { buildWhatsAppChatUrl, DEFAULT_WHATSAPP_TEMPLATES } from '../utils/whatsapp';
 
 type RestTab =
   | 'overview'
@@ -163,12 +166,19 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
   const [prepOverrides, setPrepOverrides] = useState<Record<string, number>>({});
   const [loadingPrepId, setLoadingPrepId] = useState<string | null>(null);
 
-  // WhatsApp API settings
+  // WhatsApp API & Quick Connect settings
   const existingWa = existingRest
     ? db.whatsappSettings.find((w) => w.restaurantId === existingRest.id)
     : undefined;
+  const [waConnectMode, setWaConnectMode] = useState<'quick' | 'api'>(
+    existingWa?.provider && existingWa.provider !== 'WhatsApp Direct' && existingWa.isConnected
+      ? 'api'
+      : 'quick'
+  );
   const [waProvider, setWaProvider] = useState<WhatsAppProvider>(
-    existingWa?.provider || 'Meta WhatsApp Business API'
+    existingWa?.provider && existingWa.provider !== 'WhatsApp Direct'
+      ? existingWa.provider
+      : 'Meta WhatsApp Business API'
   );
   const [waPhoneId, setWaPhoneId] = useState(existingWa?.phoneNumberId || '');
   const [waWabaId, setWaWabaId] = useState(existingWa?.wabaId || '');
@@ -181,6 +191,7 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
     existingWa?.templates || DEFAULT_WHATSAPP_TEMPLATES
   );
   const [showTestChat, setShowTestChat] = useState(false);
+  const [testingWa, setTestingWa] = useState(false);
 
   const hydratedRestIdRef = React.useRef<string | null>(null);
   useEffect(() => {
@@ -208,7 +219,12 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
   useEffect(() => {
     if (!existingWa || hydratedWaIdRef.current === existingWa.id) return;
     hydratedWaIdRef.current = existingWa.id;
-    setWaProvider(existingWa.provider || 'Meta WhatsApp Business API');
+    if (existingWa.provider === 'WhatsApp Direct') {
+      setWaConnectMode('quick');
+    } else {
+      setWaConnectMode(existingWa.isConnected ? 'api' : 'quick');
+      setWaProvider(existingWa.provider || 'Meta WhatsApp Business API');
+    }
     setWaPhoneId(existingWa.phoneNumberId || '');
     setWaWabaId(existingWa.wabaId || '');
     setWaToken(existingWa.accessToken || '');
@@ -461,7 +477,49 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
     showToast('Payments CSV downloaded!', 'success');
   };
 
-  const handleSaveWhatsAppApi = (testConnection = false) => {
+  const handleQuickConnectWhatsApp = () => {
+    if (!existingRest) {
+      showToast('Save your restaurant profile first (Step 1).', 'error');
+      return;
+    }
+    const phoneErr = validatePakPhone(waBusinessPhone);
+    if (phoneErr) {
+      showToast(phoneErr, 'error');
+      return;
+    }
+    const formattedPhone = formatPakPhone(waBusinessPhone);
+    setWaBusinessPhone(formattedPhone);
+    saveWhatsAppSettings(existingRest.id, {
+      provider: 'WhatsApp Direct',
+      phoneNumberId: '',
+      wabaId: '',
+      accessToken: '',
+      businessPhone: formattedPhone,
+      templates: waTemplates,
+      isConnected: true,
+      connectionError: undefined,
+      lastTestedAt: new Date().toISOString(),
+    });
+    showToast(`WhatsApp connected (${formattedPhone})!`, 'success');
+  };
+
+  const handleDisconnectWhatsApp = () => {
+    if (!existingRest || !existingWa) return;
+    saveWhatsAppSettings(existingRest.id, {
+      provider: existingWa.provider,
+      phoneNumberId: existingWa.phoneNumberId,
+      wabaId: existingWa.wabaId,
+      accessToken: existingWa.accessToken,
+      businessPhone: existingWa.businessPhone,
+      templates: waTemplates,
+      isConnected: false,
+      connectionError: undefined,
+      lastTestedAt: existingWa.lastTestedAt,
+    });
+    showToast('WhatsApp disconnected.', 'info');
+  };
+
+  const handleSaveWhatsAppApi = async (testConnection = false) => {
     if (!existingRest) {
       showToast('Save your restaurant profile first.', 'error');
       return;
@@ -477,33 +535,89 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
           phoneNumberId: waPhoneId.trim(),
           wabaId: waWabaId.trim(),
           accessToken: waToken.trim(),
-          businessPhone: waBusinessPhone.trim(),
+          businessPhone: formatPakPhone(waBusinessPhone.trim()),
           templates: waTemplates,
           isConnected: false,
-          connectionError: 'Connection failed - Check Phone Number ID and Token',
+          connectionError: 'Connection failed - Check Phone Number ID, WABA ID, and Token',
           lastTestedAt: new Date().toISOString(),
         });
       }
       return;
     }
 
-    saveWhatsAppSettings(existingRest.id, {
-      provider: waProvider,
-      phoneNumberId: waPhoneId.trim(),
-      wabaId: waWabaId.trim(),
-      accessToken: waToken.trim(),
-      businessPhone: waBusinessPhone.trim(),
-      templates: waTemplates,
-      isConnected: testConnection ? true : Boolean(existingWa?.isConnected),
-      connectionError: undefined,
-      lastTestedAt: testConnection ? new Date().toISOString() : existingWa?.lastTestedAt,
-    });
-    showToast(
-      testConnection
-        ? `Connected successfully, Business Name: ${existingRest.name}`
-        : 'WhatsApp API saved',
-      'success'
-    );
+    const formattedPhone = formatPakPhone(waBusinessPhone.trim());
+    if (!testConnection) {
+      saveWhatsAppSettings(existingRest.id, {
+        provider: waProvider,
+        phoneNumberId: waPhoneId.trim(),
+        wabaId: waWabaId.trim(),
+        accessToken: waToken.trim(),
+        businessPhone: formattedPhone,
+        templates: waTemplates,
+        isConnected: Boolean(existingWa?.isConnected),
+        connectionError: undefined,
+        lastTestedAt: existingWa?.lastTestedAt,
+      });
+      showToast('WhatsApp API settings saved!', 'success');
+      return;
+    }
+
+    setTestingWa(true);
+    try {
+      const resp = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify',
+          provider: waProvider,
+          phoneNumberId: waPhoneId.trim(),
+          wabaId: waWabaId.trim(),
+          accessToken: waToken.trim(),
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        verifiedName?: string;
+        displayPhoneNumber?: string;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok) {
+        const errMsg = data.error || 'Connection failed - Check Phone Number ID and Token';
+        saveWhatsAppSettings(existingRest.id, {
+          provider: waProvider,
+          phoneNumberId: waPhoneId.trim(),
+          wabaId: waWabaId.trim(),
+          accessToken: waToken.trim(),
+          businessPhone: formattedPhone,
+          templates: waTemplates,
+          isConnected: false,
+          connectionError: errMsg,
+          lastTestedAt: new Date().toISOString(),
+        });
+        showToast(errMsg, 'error');
+        return;
+      }
+
+      saveWhatsAppSettings(existingRest.id, {
+        provider: waProvider,
+        phoneNumberId: waPhoneId.trim(),
+        wabaId: waWabaId.trim(),
+        accessToken: waToken.trim(),
+        businessPhone: formattedPhone,
+        templates: waTemplates,
+        isConnected: true,
+        connectionError: undefined,
+        lastTestedAt: new Date().toISOString(),
+      });
+      showToast(
+        `WhatsApp API connected! Verified: ${data.verifiedName || existingRest.name}`,
+        'success'
+      );
+    } catch {
+      showToast('Could not reach WhatsApp verification service.', 'error');
+    } finally {
+      setTestingWa(false);
+    }
   };
 
   const handleFetchAiInsights = async () => {
@@ -796,8 +910,10 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                       },
                       {
                         num: 5,
-                        title: '5. Connect WhatsApp API (Optional)',
-                        sub: step5Done ? 'API Connected' : 'Can skip for now — demo active',
+                        title: '5. Connect WhatsApp (Optional)',
+                        sub: step5Done
+                          ? `Connected (${existingWa?.businessPhone || existingWa?.provider})`
+                          : '1-click WhatsApp number or Meta API connect',
                         done: step5Done,
                         action: () => setTab('whatsapp'),
                       },
@@ -1328,6 +1444,24 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                             >
                               Approve &amp; Send WhatsApp Confirmation
                             </button>
+                            {(() => {
+                              const custPhone = cust?.phone || b.customerPhone;
+                              const waChatUrl = buildWhatsAppChatUrl(
+                                custPhone,
+                                `Assalam-o-Alaikum ${cust?.name || b.customerName || 'Customer'}, regarding your WaitZero booking ${b.id} at ${existingRest?.name || 'our restaurant'} (${b.date} at ${b.time}).`
+                              );
+                              return waChatUrl ? (
+                                <a
+                                  href={waChatUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="min-h-[48px] px-4 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                                >
+                                  <MessageSquare className="w-4 h-4" />
+                                  WhatsApp
+                                </a>
+                              ) : null;
+                            })()}
                             <button
                               type="button"
                               onClick={() => handleRejectBooking(b)}
@@ -1435,6 +1569,24 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                             >
                               View Details
                             </button>
+                            {(() => {
+                              const custPhone = cust?.phone || b.customerPhone;
+                              const waChatUrl = buildWhatsAppChatUrl(
+                                custPhone,
+                                `Assalam-o-Alaikum ${cust?.name || b.customerName || 'Customer'}, update for WaitZero booking ${b.id} (${b.status}) — Table ${tbl?.tableNumber || b.tableId}, ${b.date} at ${b.time}.`
+                              );
+                              return waChatUrl ? (
+                                <a
+                                  href={waChatUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="min-h-[40px] px-3 rounded-xl bg-[#25D366]/15 text-[#065F36] border border-[#25D366]/40 text-xs font-semibold inline-flex items-center gap-1"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-[#128C7E]" />
+                                  WhatsApp
+                                </a>
+                              ) : null;
+                            })()}
                             <select
                               value={b.status}
                               onChange={(e) => {
@@ -2111,42 +2263,64 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                 </div>
               )}
 
-              {offerTargetId && (
-                <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-                  <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 max-w-md w-full space-y-4">
-                    <h3 className="font-display font-bold text-lg text-[#1A1A1A]">
-                      Send WhatsApp Offer Preview
-                    </h3>
-                    <textarea
-                      rows={3}
-                      value={offerText}
-                      onChange={(e) => setOfferText(e.target.value)}
-                      className="w-full p-3 rounded-xl border border-[#E5E7EB] text-sm"
-                    />
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setOfferTargetId(null)}
-                        className="min-h-[42px] px-4 rounded-xl border border-[#E5E7EB] text-xs font-semibold"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!existingRest) return;
-                          sendCustomerOfferNotification(existingRest.id, offerTargetId, offerText);
-                          setOfferTargetId(null);
-                          showToast('Offer sent to customer notifications!', 'success');
-                        }}
-                        className="min-h-[42px] px-5 rounded-xl bg-[#0B7A45] text-white text-xs font-semibold"
-                      >
-                        Send Offer
-                      </button>
+              {offerTargetId && (() => {
+                const offerCustomer = customerDirectory.find((c) => c.userId === offerTargetId);
+                const offerWaUrl = buildWhatsAppChatUrl(offerCustomer?.phone, offerText);
+                return (
+                  <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 max-w-md w-full space-y-4">
+                      <h3 className="font-display font-bold text-lg text-[#1A1A1A]">
+                        Send WhatsApp Offer{offerCustomer ? ` to ${offerCustomer.name}` : ''}
+                      </h3>
+                      <textarea
+                        rows={3}
+                        value={offerText}
+                        onChange={(e) => setOfferText(e.target.value)}
+                        className="w-full p-3 rounded-xl border border-[#E5E7EB] text-sm"
+                      />
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setOfferTargetId(null)}
+                          className="min-h-[42px] px-4 rounded-xl border border-[#E5E7EB] text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                        {offerWaUrl && (
+                          <a
+                            href={offerWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              if (existingRest) {
+                                sendCustomerOfferNotification(existingRest.id, offerTargetId, offerText);
+                              }
+                              setOfferTargetId(null);
+                              showToast('Opening WhatsApp & saved notification!', 'success');
+                            }}
+                            className="min-h-[42px] px-4 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            Send via WhatsApp
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!existingRest) return;
+                            sendCustomerOfferNotification(existingRest.id, offerTargetId, offerText);
+                            setOfferTargetId(null);
+                            showToast('Offer sent to customer notifications!', 'success');
+                          }}
+                          className="min-h-[42px] px-5 rounded-xl bg-[#0B7A45] text-white text-xs font-semibold"
+                        >
+                          Send In-App
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
 
@@ -2316,10 +2490,10 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
                 <div>
                   <h2 className="font-display font-bold text-xl text-[#1A1A1A]">
-                    Connect Your Own WhatsApp API &mdash; Each restaurant uses its own WhatsApp number
+                    Connect WhatsApp Business &mdash; Instant Number or Cloud API
                   </h2>
                   <p className="text-xs text-[#6B7280] mt-1">
-                    Using WaitZero Demo WhatsApp until you connect your API &mdash; messages will still be simulated in-app and saved in Notifications.
+                    Connect your restaurant&apos;s WhatsApp number in 1 click for direct customer chats &amp; confirmations, or link Meta WhatsApp Cloud API for automated sending.
                   </p>
                 </div>
                 <StatusBadge
@@ -2333,98 +2507,238 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                 />
               </div>
 
+              {existingWa?.isConnected && (
+                <div className="rounded-xl bg-[#E8F5EE] border border-[#0B7A45]/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-sm text-[#065F36]">
+                    <CheckCircle2 className="w-5 h-5 text-[#0B7A45] shrink-0" />
+                    <span>
+                      WhatsApp Connected: <strong>{existingWa.businessPhone}</strong> ({existingWa.provider})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {buildWhatsAppChatUrl(
+                      existingWa.businessPhone,
+                      `Assalam-o-Alaikum! Testing ${existingRest?.name || 'WaitZero'} WhatsApp connection.`
+                    ) && (
+                      <a
+                        href={
+                          buildWhatsAppChatUrl(
+                            existingWa.businessPhone,
+                            `Assalam-o-Alaikum! Testing ${existingRest?.name || 'WaitZero'} WhatsApp connection.`
+                          ) || '#'
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-lg bg-[#25D366] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open WhatsApp
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleDisconnectWhatsApp}
+                      className="px-3.5 py-2 rounded-lg border border-[#DC2626]/30 text-[#DC2626] bg-white text-xs font-semibold"
+                    >
+                      Disconnect
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {existingWa?.connectionError && (
                 <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-[#DC2626]">
                   {existingWa.connectionError}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
-                    Provider
-                  </label>
-                  <select
-                    value={waProvider}
-                    onChange={(e) => setWaProvider(e.target.value as WhatsAppProvider)}
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm bg-white"
-                  >
-                    <option value="Meta WhatsApp Business API">
-                      Meta WhatsApp Business API (recommended)
-                    </option>
-                    <option value="Twilio">Twilio</option>
-                    <option value="360dialog">360dialog</option>
-                    <option value="WATI">WATI</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
-                    Business Phone Number (03xx-xxxxxxx)
-                  </label>
-                  <input
-                    type="tel"
-                    value={waBusinessPhone}
-                    onChange={(e) => setWaBusinessPhone(e.target.value)}
-                    placeholder="0300-1234567"
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
-                    Phone Number ID
-                  </label>
-                  <input
-                    type="text"
-                    value={waPhoneId}
-                    onChange={(e) => setWaPhoneId(e.target.value)}
-                    placeholder="e.g. 123456789012345"
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
-                  />
-                  <p className="text-[11px] text-[#6B7280] mt-1">
-                    Found in Meta Business Manager &gt; WhatsApp &gt; API Setup
+              {/* Connection Mode Switcher */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setWaConnectMode('quick')}
+                  className={`text-left rounded-2xl p-4 border-2 transition-colors ${
+                    waConnectMode === 'quick'
+                      ? 'border-[#0B7A45] bg-[#E8F5EE]/50'
+                      : 'border-[#E5E7EB] bg-white hover:border-[#0B7A45]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display font-bold text-sm text-[#1A1A1A] flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-[#0B7A45]" />
+                      Quick Connect (WhatsApp Number)
+                    </span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#065F36]">
+                      No API needed
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6B7280] mt-1">
+                    Connect using only your WhatsApp number (e.g. 0300-8552472). Customers &amp; staff get 1-click WhatsApp links for confirmations and offers.
                   </p>
-                </div>
+                </button>
 
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
-                    WhatsApp Business Account ID (WABA ID)
-                  </label>
-                  <input
-                    type="text"
-                    value={waWabaId}
-                    onChange={(e) => setWaWabaId(e.target.value)}
-                    placeholder="e.g. 987654321098765"
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setWaConnectMode('api')}
+                  className={`text-left rounded-2xl p-4 border-2 transition-colors ${
+                    waConnectMode === 'api'
+                      ? 'border-[#0B7A45] bg-[#E8F5EE]/50'
+                      : 'border-[#E5E7EB] bg-white hover:border-[#0B7A45]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display font-bold text-sm text-[#1A1A1A] flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4 text-[#0B7A45]" />
+                      Cloud API Connect (Meta / Twilio)
+                    </span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-[#1A1A1A]">
+                      Automated
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6B7280] mt-1">
+                    Connect Meta Phone Number ID, WABA ID, and Access Token to dispatch automated WhatsApp messages on booking approval.
+                  </p>
+                </button>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
-                  Access Token
-                </label>
-                <div className="relative">
-                  <input
-                    type={showWaToken ? 'text' : 'password'}
-                    value={waToken}
-                    onChange={(e) => setWaToken(e.target.value)}
-                    placeholder="EAA..."
-                    className="w-full h-12 pl-4 pr-12 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowWaToken((s) => !s)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#6B7280]"
-                  >
-                    {showWaToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              {waConnectMode === 'quick' ? (
+                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-5 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div>
+                      <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                        Your WhatsApp Business Number (03xx-xxxxxxx)
+                      </label>
+                      <input
+                        type="tel"
+                        value={waBusinessPhone}
+                        onChange={(e) => setWaBusinessPhone(e.target.value)}
+                        placeholder="0300-8552472"
+                        className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleQuickConnectWhatsApp}
+                        className="min-h-[48px] px-6 rounded-xl bg-[#25D366] hover:bg-[#1EB958] text-white text-sm font-semibold inline-flex items-center gap-2"
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        {existingWa?.isConnected && existingWa.provider === 'WhatsApp Direct'
+                          ? 'Update Connected WhatsApp'
+                          : 'Connect WhatsApp'}
+                      </button>
+                      {buildWhatsAppChatUrl(
+                        waBusinessPhone,
+                        `Assalam-o-Alaikum! Testing ${existingRest?.name || 'WaitZero'} WhatsApp.`
+                      ) && (
+                        <a
+                          href={
+                            buildWhatsAppChatUrl(
+                              waBusinessPhone,
+                              `Assalam-o-Alaikum! Testing ${existingRest?.name || 'WaitZero'} WhatsApp.`
+                            ) || '#'
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[48px] px-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#1A1A1A] text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <ExternalLink className="w-4 h-4 text-[#0B7A45]" />
+                          Test on WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <p className="text-[11px] text-[#DC2626] mt-1">
-                  Keep your token secret, never share it.
-                </p>
-              </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                        Provider
+                      </label>
+                      <select
+                        value={waProvider === 'WhatsApp Direct' ? 'Meta WhatsApp Business API' : waProvider}
+                        onChange={(e) => setWaProvider(e.target.value as WhatsAppProvider)}
+                        className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm bg-white"
+                      >
+                        <option value="Meta WhatsApp Business API">
+                          Meta WhatsApp Business API (recommended)
+                        </option>
+                        <option value="Twilio">Twilio</option>
+                        <option value="360dialog">360dialog</option>
+                        <option value="WATI">WATI</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                        Business Phone Number (03xx-xxxxxxx)
+                      </label>
+                      <input
+                        type="tel"
+                        value={waBusinessPhone}
+                        onChange={(e) => setWaBusinessPhone(e.target.value)}
+                        placeholder="0300-1234567"
+                        className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                        Phone Number ID
+                      </label>
+                      <input
+                        type="text"
+                        value={waPhoneId}
+                        onChange={(e) => setWaPhoneId(e.target.value)}
+                        placeholder="e.g. 123456789012345"
+                        className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
+                      />
+                      <p className="text-[11px] text-[#6B7280] mt-1">
+                        Found in Meta Business Manager &gt; WhatsApp &gt; API Setup
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                        WhatsApp Business Account ID (WABA ID)
+                      </label>
+                      <input
+                        type="text"
+                        value={waWabaId}
+                        onChange={(e) => setWaWabaId(e.target.value)}
+                        placeholder="e.g. 987654321098765"
+                        className="w-full h-12 px-4 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+                      Access Token
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showWaToken ? 'text' : 'password'}
+                        value={waToken}
+                        onChange={(e) => setWaToken(e.target.value)}
+                        placeholder="EAA..."
+                        className="w-full h-12 pl-4 pr-12 rounded-xl border border-[#E5E7EB] text-sm font-mono-num"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowWaToken((s) => !s)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#6B7280]"
+                      >
+                        {showWaToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#DC2626] mt-1">
+                      Keep your token secret, never share it.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Templates */}
               <div className="space-y-3 pt-2 border-t border-[#E5E7EB]">
@@ -2456,33 +2770,49 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleSaveWhatsAppApi(false)}
-                  className="min-h-[48px] px-5 rounded-xl bg-[#0B7A45] text-white text-sm font-semibold"
-                >
-                  Save API
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSaveWhatsAppApi(true)}
-                  className="min-h-[48px] px-5 rounded-xl border border-[#0B7A45] text-[#0B7A45] text-sm font-semibold"
-                >
-                  Test Connection
-                </button>
+                {waConnectMode === 'api' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={testingWa}
+                      onClick={() => void handleSaveWhatsAppApi(true)}
+                      className="min-h-[48px] px-5 rounded-xl bg-[#0B7A45] text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60"
+                    >
+                      {testingWa && <Loader2 className="w-4 h-4 animate-spin" />}
+                      Connect &amp; Verify API
+                    </button>
+                    <button
+                      type="button"
+                      disabled={testingWa}
+                      onClick={() => void handleSaveWhatsAppApi(false)}
+                      className="min-h-[48px] px-5 rounded-xl border border-[#0B7A45] text-[#0B7A45] text-sm font-semibold"
+                    >
+                      Save Draft
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleQuickConnectWhatsApp}
+                    className="min-h-[48px] px-5 rounded-xl bg-[#0B7A45] text-white text-sm font-semibold"
+                  >
+                    Save WhatsApp &amp; Templates
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setShowTestChat((s) => !s)}
                   className="min-h-[48px] px-5 rounded-xl bg-[#25D366] text-white text-sm font-semibold inline-flex items-center gap-2"
                 >
                   <Send className="w-4 h-4" />
-                  Send Test WhatsApp
+                  Preview Test WhatsApp
                 </button>
               </div>
 
               {existingWa?.lastTestedAt && (
                 <p className="text-xs text-[#6B7280]">
-                  Last tested: {new Date(existingWa.lastTestedAt).toLocaleString()}
+                  Last verified: {new Date(existingWa.lastTestedAt).toLocaleString()}
                 </p>
               )}
 
@@ -2498,10 +2828,12 @@ export const RestaurantDashboard: React.FC<{ navigate: (hash: string) => void }>
                       recipientRole: 'customer',
                       text: `This is a test message from ${
                         existingRest?.name || 'Your Restaurant'
-                      } via WaitZero. Your WhatsApp API is working!`,
+                      } via WaitZero. Your WhatsApp is ready!`,
                       time: new Date().toISOString(),
                       viaLabel: existingWa?.isConnected
-                        ? `Sent via: Restaurant's WhatsApp API - Connected`
+                        ? existingWa.provider === 'WhatsApp Direct'
+                          ? `Sent via: WhatsApp Connected (${existingWa.businessPhone})`
+                          : `Sent via: Restaurant's WhatsApp API - Connected (${existingWa.provider})`
                         : 'Sent via: WaitZero Demo',
                     },
                   ]}
