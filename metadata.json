@@ -1,0 +1,6 @@
+{
+  "name": "WaitZero — Zero Wait Dining",
+  "description": "Pakistan's waiterless restaurant pre-order platform. Book 2 days before, pay 50% advance via Easypaisa or JazzCash, verify with Gemini AI, and walk in to zero waiting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "WaitZero user account profile (Customer, Restaurant Owner, or Admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["customer", "restaurant", "admin"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "plan": { "type": "string", "enum": ["Free", "Pro"] },
+        "loyaltyPoints": { "type": "integer" },
+        "favoriteCuisine": { "type": "string", "maxLength": 60 },
+        "dietaryPreference": { "type": "string", "enum": ["None", "Vegetarian", "Halal Only"] },
+        "savedPaymentMethods": { "type": "array", "description": "Up to 10 saved Easypaisa/JazzCash methods" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "isBlocked": { "type": "boolean" }
+      },
+      "required": ["id", "name", "phone", "email", "role", "city", "plan", "loyaltyPoints", "isBlocked", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global WaitZero platform configuration managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "platformName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "supportEmail": { "type": "string", "maxLength": 160 },
+        "supportWhatsApp": { "type": "string", "maxLength": 25 },
+        "commissionPercent": { "type": "number" },
+        "freePrice": { "type": "number" },
+        "proPrice": { "type": "number" },
+        "proStatus": { "type": "string", "enum": ["Coming Soon", "Live"] },
+        "defaultCity": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "setupComplete": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["platformName", "supportEmail", "supportWhatsApp", "commissionPercent", "freePrice", "proPrice", "proStatus", "defaultCity", "setupComplete"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Partner restaurant profile with location coordinates and advance payment numbers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "cuisine": { "type": "array" },
+        "openingHours": { "type": "string", "maxLength": 80 },
+        "openTime": { "type": "string", "maxLength": 20 },
+        "closeTime": { "type": "string", "maxLength": 20 },
+        "phone": { "type": "string", "maxLength": 25 },
+        "mapsLink": { "type": "string", "maxLength": 500 },
+        "placeId": { "type": "string", "maxLength": 200 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "description": { "type": "string", "maxLength": 600 },
+        "logo": { "type": "string", "maxLength": 120000 },
+        "easypaisaNumber": { "type": "string", "maxLength": 25 },
+        "jazzcashNumber": { "type": "string", "maxLength": 25 },
+        "accountTitle": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Draft", "Pending", "Approved", "Suspended"] },
+        "suspendReason": { "type": "string", "maxLength": 300 },
+        "isLive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "name", "city", "cuisine", "openingHours", "openTime", "closeTime", "phone", "status", "isLive", "createdAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Menu item belonging to a restaurant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pricePKR": { "type": "number" },
+        "category": { "type": "string", "enum": ["Starters", "BBQ", "Karahi", "Biryani", "Breads", "Drinks", "Desserts"] },
+        "isVeg": { "type": "boolean" },
+        "isAvailable": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["id", "restaurantId", "name", "pricePKR", "category", "isVeg", "isAvailable", "description"]
+    },
+    "RestaurantTable": {
+      "title": "RestaurantTable",
+      "description": "Dining table configured for a restaurant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "seats": { "type": "integer" },
+        "location": { "type": "string", "enum": ["Indoor", "Outdoor", "Rooftop"] },
+        "status": { "type": "string", "enum": ["Free", "Reserved", "Occupied", "Cleaning"] },
+        "lastBookingId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "restaurantId", "tableNumber", "seats", "location", "status"]
+    },
+    "TableSlot": {
+      "title": "TableSlot",
+      "description": "Public non-PII slot lock preventing double-booking of a table at a given date and time.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "tableId", "bookingId", "customerId", "date", "time", "isActive"]
+    },
+    "WhatsAppSettings": {
+      "title": "WhatsAppSettings",
+      "description": "Private WhatsApp API configuration for a restaurant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["Meta WhatsApp Business API", "Twilio", "360dialog", "WATI"] },
+        "phoneNumberId": { "type": "string", "maxLength": 120 },
+        "wabaId": { "type": "string", "maxLength": 120 },
+        "accessToken": { "type": "string", "maxLength": 1000 },
+        "businessPhone": { "type": "string", "maxLength": 25 },
+        "templates": { "type": "object" },
+        "isConnected": { "type": "boolean" },
+        "connectionError": { "type": "string", "maxLength": 300 },
+        "lastTestedAt": { "type": "string", "maxLength": 40 },
+        "messagesSentCount": { "type": "integer" },
+        "lastMessageSentAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "restaurantId", "provider", "phoneNumberId", "wabaId", "accessToken", "businessPhone", "templates", "isConnected", "messagesSentCount"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Pre-order dining reservation and 50% advance payment verification record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "customerPhone": { "type": "string", "maxLength": 25 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "guests": { "type": "integer" },
+        "tableId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountPKR": { "type": "number" },
+        "pointsUsed": { "type": "integer" },
+        "total": { "type": "number" },
+        "advanceDue": { "type": "number" },
+        "advancePaid": { "type": "number" },
+        "remaining": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Easypaisa", "JazzCash"] },
+        "finalPaymentMethod": { "type": "string", "enum": ["Cash", "Card", "Easypaisa", "JazzCash"] },
+        "transactionId": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "screenshotUrl": { "type": "string", "maxLength": 150000 },
+        "geminiStatus": { "type": "string", "enum": ["Verified", "Failed", "Pending"] },
+        "geminiConfidence": { "type": "number" },
+        "geminiChecks": { "type": "object" },
+        "status": { "type": "string", "enum": ["Ordered", "PaymentVerified", "Confirmed", "Preparing", "Served", "Completed", "Cancelled", "NoShow"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "refundAmount": { "type": "number" },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "whatsappLog": { "type": "array" },
+        "arrivedAt": { "type": "string", "maxLength": 40 },
+        "prepStartedAt": { "type": "string", "maxLength": 40 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "customerId", "restaurantId", "restaurantOwnerId", "date", "time", "guests", "tableId", "items", "subtotal", "discountPKR", "pointsUsed", "total", "advanceDue", "advancePaid", "remaining", "paymentMethod", "transactionId", "screenshotUrl", "geminiStatus", "geminiConfidence", "status", "whatsappLog", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app and WhatsApp event notification for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["whatsapp", "system", "payment", "reminder", "arrival"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "time": { "type": "string", "maxLength": 40 },
+        "isRead": { "type": "boolean" }
+      },
+      "required": ["id", "userId", "senderId", "type", "title", "message", "time", "isRead"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified customer review for a completed dining booking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "reply": { "type": "string", "maxLength": 1000 },
+        "repliedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "bookingId", "customerId", "customerName", "restaurantId", "restaurantOwnerId", "rating", "comment", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform-wide announcement banner created by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "showOn": { "type": "string", "enum": ["Landing Page", "Customer Dashboard", "Both"] },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "endDate": { "type": "string", "maxLength": 30 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "title", "message", "showOn", "startDate", "endDate", "isActive", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "time": { "type": "string", "maxLength": 40 },
+        "adminId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminName": { "type": "string", "maxLength": 80 },
+        "action": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 600 }
+      },
+      "required": ["id", "time", "adminId", "adminName", "action", "details"]
+    },
+    "UserFavorites": {
+      "title": "UserFavorites",
+      "description": "Saved favorite restaurants and menu items for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantIds": { "type": "array" },
+        "dishIds": { "type": "array" }
+      },
+      "required": ["userId", "restaurantIds", "dishIds"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account profiles accessible strictly to owner and admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin authorization registry."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Public platform pricing/support configuration editable only by Admin."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Partner restaurants (live approved public, drafts/pending owner+admin only)."
+    },
+    "/restaurants/{restaurantId}/menuItems/{menuId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu dishes scoped to parent restaurant."
+    },
+    "/restaurants/{restaurantId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/RestaurantTable" },
+      "description": "Tables scoped to parent restaurant."
+    },
+    "/restaurants/{restaurantId}/tableSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/TableSlot" },
+      "description": "Public non-PII slot lock documents preventing double-booking."
+    },
+    "/restaurants/{restaurantId}/whatsappSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/WhatsAppSettings" },
+      "description": "Private WhatsApp API credentials scoped strictly to restaurant owner and admin."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Reservations and pre-orders scoped to customer, restaurant owner, and admin."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifications scoped to recipient userId."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified customer reviews for restaurants."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements managed by Admin."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable Super Admin audit trail."
+    },
+    "/favorites/{userId}": {
+      "schema": { "$ref": "#/entities/UserFavorites" },
+      "description": "User favorite restaurants and dishes."
+    }
+  }
+}

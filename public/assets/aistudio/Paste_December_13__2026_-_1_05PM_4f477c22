@@ -1,0 +1,200 @@
+
+Build a complete, production-quality, mobile-first web app called "WaitZero" - Pakistan's waiterless restaurant pre-order platform. Tagline: "Zero Wait Dining". Build it as a real, live startup product that starts empty and grows only from real user signups.
+
+STRICT RULE - NO DEMO ACCOUNTS:
+Do NOT create any demo accounts, demo logins, test credentials, pre-seeded users, pre-seeded bookings, pre-seeded restaurants, or "Run Demo Booking" button. Do NOT show any demo email or password anywhere. Every visitor must sign up with their own name, phone, email and password. All data must come from real signups. If there is no data yet, show beautiful empty states with clear next steps and onboarding checklists, not fake data.
+
+STRICT RULE - NO HARDCODED EMAIL OR DOMAIN:
+Do NOT hardcode any support email, contact email, or domain anywhere in the app. Do NOT use support@waitzero.pk, support@pehlese.pk, or any similar fixed email, because no domain has been bought yet. The support email must be set by the Admin during setup and must be editable by the Admin at any time. Everywhere the app shows a support email - footer, contact page, landing page, support page - it must read that email from Admin Settings. If Admin has not set an email yet, show "Support email not set yet - Admin can set it in Admin Settings" instead of inventing an email.
+
+PROBLEM IN DETAIL:
+1. No-Show Problem: Customers book a table by phone and never arrive, restaurant loses the table and wastes prepared food.
+2. Food Waste Problem: Kitchen starts cooking without confirmation, food is wasted if customer is late or does not come.
+3. Waiting Problem: Customer arrives, waits 20-40 minutes for table and then 30 minutes for food.
+4. Payment Trust Problem: Advance payment by Easypaisa/JazzCash is sent, but restaurant has no proof, customer has no confirmation, screenshots are checked manually and slowly.
+5. Communication Problem: No proper confirmation, reminder, or arrival alert system.
+WaitZero solves all 5 with: Pre-order 2 days before + 50% advance + Gemini screenshot verification + WhatsApp confirmation + T-3 hour reconfirmation + Arrival alert + Live bill.
+
+USERS AND ROLES:
+There are 3 roles, each with a separate dashboard and separate permissions:
+1. Customer: Can browse restaurants, book tables, pre-order food, pay advance, track booking, confirm arrival, order more, pay bill, rate restaurant.
+2. Restaurant Owner: Can manage profile, menu, tables, orders, verification queue, kitchen queue, payments, customers, analytics, reviews, WhatsApp API, plan.
+3. Super Admin: Can manage all restaurants, all customers, all bookings, all payments, pricing, announcements, audit log, platform settings including support email. Admin panel is only at #/ad-bs.
+A user has only ONE role, chosen at signup, and cannot access another role's dashboard.
+
+ROUTES - USE HASH ROUTING:
+#/ = Landing Page
+#/login, #/signup = Auth pages
+#/pricing = Pricing page
+#/restaurants = All Restaurants page
+#/restaurant/:id = Single Restaurant page with menu
+#/customer = Customer Dashboard
+#/customer/book/:restaurantId = Booking flow
+#/restaurant = Restaurant Dashboard
+#/ad-bs = Admin Panel
+Top navbar on all pages: WaitZero logo (green circle with W), Restaurants, How It Works, Pricing, Login / Signup. After login show user name, role badge (Customer / Restaurant / Admin), Dashboard button, Logout button. Footer on all pages: About, Contact, Built with Google badges, Support Email (from Admin Settings, editable), Copyright WaitZero 2026.
+
+DESIGN SYSTEM - FOLLOW EXACTLY:
+Colors: Primary Green #0B7A45, Dark Green #065F36, Light Green Background #E8F5EE, White #FFFFFF, Dark Charcoal Text #1A1A1A, Grey Text #6B7280, Border #E5E7EB, Danger Red #DC2626, Warning Amber #F59E0B, WhatsApp Green #25D366.
+Typography: Headings bold, 28px on desktop / 22px on mobile, Body 16px, Small text 14px. Use system font stack, clean sans-serif.
+Components: Rounded cards with 16px radius, soft shadow, 16px padding, large buttons minimum 48px height, primary button green with white text, secondary button white with green border, danger button red. Inputs: 48px height, 12px radius, light grey border, focus green border. Badges: pill shape, Free = green, Pro = gold, Pending = amber, Confirmed = green, Cancelled = red.
+Responsive: Mobile-first, single column on mobile under 768px, 2 columns on tablet, 3 columns on desktop for restaurant cards. Sidebar becomes bottom navigation on mobile for dashboards. All tables become cards on mobile.
+
+LANDING PAGE - FULL DETAIL:
+Hero section: Left side heading "Zero Wait Dining", subheading "Pakistan's first waiterless pre-order system. Book 2 days before, pay 50% advance on Easypaisa or JazzCash, walk in and eat - no waiting, no confusion.", 2 buttons "Create Free Account" and "Register Your Restaurant", trust line "Free for Customers and Restaurants - No card required". Right side: phone mockup showing a booking timeline card.
+Stats strip: Total Restaurants (live count from real data), Total Bookings (live count), Average Wait Time Saved 35 mins, No-Show Rate Reduced to 12%.
+How It Works: 4 cards with numbers and icons: 1. Create Account & Pre-Order - Choose restaurant, date 2 days before, food and table. 2. Pay 50% Advance - Pay on Easypaisa/JazzCash and upload screenshot. 3. Gemini Verifies & WhatsApp Confirms - AI checks screenshot, restaurant approves, you get WhatsApp with table number. 4. Confirm 3 Hours Before & Eat - Say Yes, kitchen starts cooking, press "I'm At My Table" and food is served.
+Restaurants section: Grid of restaurants created by real restaurant signups. Each card: restaurant name, cuisine, city, rating stars, total reviews, opening hours, distance, price range (Rs. 500 - Rs. 2,000 per person), Google Maps "View on Map" link, buttons "View Menu" and "Book Table". Search bar on top with search by name or cuisine, filter by City (Islamabad, Lahore, Karachi), filter by Cuisine (Desi, BBQ, Fast Food, Karahi, Biryani), sort by Rating / Distance / Price. If no restaurant yet, show empty state with illustration and "No restaurants live yet - Be the first restaurant on WaitZero" + "Register Your Restaurant" button.
+Why WaitZero: Two columns. For Customers: Confirmed table, No waiting, Advance secured, Live tracking. For Restaurants: Confirmed bookings, Advance cashflow, Less food waste, Fewer no-shows.
+Pricing preview: Free Rs. 0 and Pro Rs. 4,999/month Coming Soon, "See Full Pricing" button.
+Built with Google section: 5 badges with descriptions - Gemini AI, Firebase, Google Maps Platform, Google Cloud, BigQuery.
+Footer: WaitZero, Quick Links, Contact - Support Email (read from Admin Settings, editable by Admin, do NOT hardcode), Support WhatsApp (read from Admin Settings, editable by Admin), Copyright 2026.
+
+AUTH - FULL DETAIL:
+Signup page flow:
+Step A - Choose Account Type with 2 large selectable cards. Customer card icon: person, title "Customer Account", description "Book tables, pre-order food, pay advance, no waiting", features list. Restaurant card icon: restaurant, title "Restaurant Account", description "Get confirmed bookings, reduce no-shows, collect advance payments", features list. Selected card gets green border and tick.
+Step B - Form fields with validation:
+Full Name: required, minimum 3 characters, only letters and spaces.
+Phone: required, Pakistani format 03xx-xxxxxxx, must start with 03, exactly 11 digits, show error if wrong.
+Email: required, valid email format, show error if duplicate email already registered.
+Password: required, minimum 8 characters, must contain at least 1 number, show strength meter Weak / Medium / Strong, Show/Hide password eye button.
+City: required dropdown Islamabad, Lahore, Karachi, Rawalpindi, Faisalabad.
+Terms checkbox: required "I agree to WaitZero Terms and Privacy Policy".
+Create Account button: disabled until all valid. On success show toast "Account created successfully" and redirect to correct dashboard. Save user in localStorage with fields: id, name, phone, email, password (hashed simulation), role, city, createdAt, plan Free, loyaltyPoints 0 for customer.
+Login page: Email field, Password field with Show/Hide, Remember Me checkbox, Forgot Password link (opens form to enter email and shows "Reset link sent" toast), Login button, link "Don't have an account? Sign up". Error handling: Wrong email or password shows red error "Invalid email or password. Please try again." Account blocked shows "Your account is blocked. Contact support." No demo logins, no one-click login.
+Pricing: Free Plan Rs. 0/month, features: All core features, 10 tables, 100 bookings per month, Basic analytics, Standard WhatsApp templates, Community support. Pro Plan Rs. 4,999/month, badge "Coming Soon", locked button "Upgrade Later", features: Unlimited tables, Unlimited bookings, Advanced BigQuery analytics, Priority support, Custom WhatsApp templates, No commission, Featured listing. Show feature comparison table with ticks and crosses. Admin can edit these prices later.
+
+DATA MODEL - SAVE IN LOCALSTORAGE:
+Collections:
+users: id, name, phone, email, password, role (customer/restaurant/admin), city, plan (Free/Pro), createdAt, isBlocked.
+restaurants: id, ownerId, name, address, city, cuisine, openingHours, phone, mapsLink, logo, easypaisaNumber, jazzcashNumber, status (Pending/Approved/Suspended), isLive, createdAt.
+menus: id, restaurantId, name, pricePKR, category (Starters/BBQ/Karahi/Biryani/Breads/Drinks/Desserts), isVeg, isAvailable, description.
+tables: id, restaurantId, tableNumber (T-10, T-11, T-12), seats (2/4/6/8), location (Indoor/Outdoor/Rooftop), status (Free/Reserved/Occupied/Cleaning).
+bookings: id, customerId, restaurantId, date, time, guests, tableId, items [{menuId, name, qty, price}], subtotal, advanceDue, advancePaid, remaining, paymentMethod (Easypaisa/JazzCash), transactionId, screenshotUrl, geminiStatus (Verified/Failed/Pending), geminiConfidence, status (Ordered/PaymentVerified/Confirmed/Preparing/Served/Completed/Cancelled/NoShow), createdAt, updatedAt.
+notifications: id, userId, type, title, message, time, isRead.
+reviews: id, bookingId, customerId, restaurantId, rating 1-5, comment, reply, createdAt.
+whatsappSettings: id, restaurantId, provider, phoneNumberId, wabaId, accessToken, businessPhone, templates, isConnected, lastTestedAt.
+adminSettings: platformName (default WaitZero, editable by Admin), supportEmail (set by Admin in setup, editable anytime, NO hardcoded default domain email), supportWhatsApp (set by Admin in setup, editable anytime), commissionPercent, freePrice, proPrice, proStatus.
+
+RESTAURANT ONBOARDING CHECKLIST - AFTER RESTAURANT SIGNUP:
+Show progress bar 0% to 100% and checklist with 6 steps, each step opens its form:
+1. Complete Restaurant Profile: Restaurant Name required, Address required, City dropdown, Cuisine multi-select (Desi, BBQ, Karahi, Biryani, Fast Food, Chinese), Opening Hours (Open Time, Close Time), Phone, Google Maps Link (paste link), Description 100 characters, Logo upload optional. Save button.
+2. Add Menu: Add at least 5 dishes. Each dish form: Dish Name, Price PKR (number, min 50), Category dropdown, Veg/Non-Veg toggle, Description, Available toggle ON by default. List of added dishes with Edit/Delete. Show count "3/5 dishes added".
+3. Add Tables: Add tables. Each table form: Table Number (T-10), Seats dropdown 2/4/6/8, Location Indoor/Outdoor/Rooftop. Add at least 3 tables. List with status Free.
+4. Add Payment Numbers: Easypaisa Number 03xx-xxxxxxx required, JazzCash Number 03xx-xxxxxxx required, Account Title (name on account). Show preview exactly as customer will see it.
+5. Connect WhatsApp API: Optional, can Skip for now. See WhatsApp Settings section for full fields.
+6. Go Live: Button "Go Live" enabled only when steps 1-4 complete. On click status becomes Pending Approval, toast "Submitted for admin approval", restaurant appears in Admin Manage Restaurants as Pending. After admin approves, status Approved and IsLive true, restaurant appears on Landing Page. Until approved, show banner "Waiting for admin approval".
+
+CUSTOMER DASHBOARD - #/customer - FIELD BY FIELD:
+Sidebar/tabs: Dashboard, My Bookings, Favourites, Wallet & Bills, Notifications (with unread count badge), Profile, Support.
+Dashboard: Welcome "Assalam-o-Alaikum [Real Name]", date today, Next Booking card (if any upcoming, show restaurant, date, time, table, countdown "in 2 days, 4 hours", Track Live button, if none show empty state), Stat cards: Loyalty Points (formula: 1 point per Rs. 100 spent, e.g. Rs. 20,000 = 200 points), Total Spent (sum of completed bookings), Total Bookings, Favourite Restaurant. Quick actions: Book New Table, Browse Restaurants, View Wallet.
+My Bookings: Tabs Upcoming / Completed / Cancelled. Search box, filter by restaurant. Each booking card fields: Booking ID (e.g. WZ-1001), Restaurant name + photo, Date + Time, Table No + Guests, Food items with qty and price each line, Subtotal, Advance Paid, Remaining, Payment Method + Transaction ID, Gemini Status badge, Status timeline visual with 6 steps and checkmarks for completed steps, current step highlighted. Buttons per status: Track Live (for Confirmed/Preparing), Rebook Same Order (for Completed, creates new booking with same items), Cancel Booking (for Upcoming, opens confirm modal with refund rule), Rate & Review (for Completed, opens 5-star selector + comment box, Save shows on restaurant page).
+Cancel and Refund Rules: Cancel more than 24 hours before booking time = 80% of advance refunded, 20% cancellation fee. Cancel less than 24 hours before = 0% refund, advance forfeited. Cancel after kitchen started preparing = 0% refund. Show refund amount calculation in modal before confirming, e.g. Advance 10,000, Refund 8,000.
+Wallet & Bills: Balance of loyalty points, Points value (100 points = Rs. 100 off next booking), Advance paid history table (Date, Restaurant, Transaction ID, Method, Amount, Status), Refunds table, Bills history with Download Receipt button (generates text receipt), Payment methods saved.
+Notifications: List with icon per type (WhatsApp green, System blue, Payment green, Reminder amber), title, message, time ago, Mark All Read button, unread badge.
+Favourites: Saved restaurants (heart button on restaurant page saves here) and saved dishes, Remove button, Book Again button.
+Profile: Full Name, Phone, Email (cannot change email), City, Favourite Cuisine, Dietary Preference (None/Vegetarian/Halal Only), Save Changes button with toast, Change Password section (Current Password, New Password, Confirm Password).
+Support: FAQ accordion (How to cancel? How to get refund? How to pay advance? What if restaurant rejects?), Contact form (Subject, Message, Submit shows "We will reply within 24 hours" toast). Support page must show Support Email and Support WhatsApp from Admin Settings (editable by Admin, never hardcoded).
+
+BOOKING FLOW - STEP BY STEP WITH CALCULATIONS:
+Step 1 - Choose Restaurant, Date, Time, Guests, Table:
+Restaurant selected from live restaurants list. Date picker: cannot select today or tomorrow, minimum date is today + 2 days, maximum date is today + 30 days, show error if earlier date selected "Bookings must be made at least 2 days in advance". Time slots: 12:00 PM, 1:00 PM, 2:00 PM, 5:00 PM, 6:00 PM, 7:00 PM, 7:30 PM, 8:00 PM, 9:00 PM. Guests selector 1 to 12. Table selector: show only Free tables for that date/time with seats >= guests, show table number, seats, location. If no table free, show "No tables available for this slot, please try another time".
+Step 2 - Menu and Cart:
+Show menu grouped by category: Starters, BBQ, Karahi, Biryani, Breads, Drinks, Desserts. Each item: name, description, price PKR, Veg/Non-Veg badge, Available/Out of Stock, + / - quantity buttons, Add button. Cart sidebar (sticky on desktop, bottom bar on mobile): items list with qty, price each, Remove button, Subtotal, Service Charges Rs. 0, Discount Rs. 0 (loyalty points applied if user chooses), Total. Example: 2x Chicken Karahi Half 1,850 = 3,700 + 1x BBQ Platter 4,500 + 4x Biryani 650 = 2,600 + drinks etc = Total. Continue button disabled if cart empty.
+Step 3 - Advance Payment:
+Bill summary box: Subtotal, Total, Advance Due = 50% of Total (e.g. Total 20,000, Advance 10,000), Remaining = Total - Advance (10,000) payable at restaurant in cash or card. Payment method selector: Easypaisa card and JazzCash card, each shows that restaurant's real number and account title with Copy button (copies number and shows toast "Copied"). Instructions: "Send Rs. 10,000 to this number from your Easypaisa/JazzCash app, then enter Transaction ID and upload screenshot below." Transaction ID field: required, minimum 6 characters, alphanumeric. Screenshot upload: file input accept image only, max 5MB, preview image after upload, Remove button, required field. Show note "Gemini AI will verify your screenshot in seconds." Pay & Submit button.
+Step 4 - Gemini Verification:
+After submit, show loading animation "Gemini is verifying your screenshot..." for 2 seconds, then show verification panel with 5 checks, each with PASS green tick or FAIL red cross:
+1. Amount Matches: Expected Rs. 10,000, Found Rs. 10,000 - PASS
+2. Transaction ID Found: TID in screenshot matches entered TID - PASS
+3. Date Check: Payment date is today - PASS
+4. Receiver Check: Receiver number matches restaurant's Easypaisa/JazzCash - PASS
+5. Authenticity Check: Screenshot is not edited or reused - PASS, Confidence 98%
+If all PASS, status Verified, show success toast and button "Send to Restaurant for Approval". If any FAIL, show which check failed and why, and button "Upload Again" with guidance. Save geminiStatus and confidence in booking.
+Step 5 - WhatsApp Confirmation (after restaurant approves):
+Show WhatsApp phone panel. Exact template message booking_confirmed:
+"Assalam-o-Alaikum [Customer Name]! Your booking at [Restaurant Name] is CONFIRMED for [Date], [Time], Table [Table No], [Guests] guests. Your order: [Item list]. Total: Rs. [Total]. Advance Received: Rs. [Advance]. Remaining: Rs. [Remaining] payable at restaurant. Please arrive on time. - WaitZero"
+Show double blue ticks, time, restaurant profile pic. Order status becomes Confirmed, timeline updates.
+Step 6 - T-3 Hours Reconfirmation:
+Show card with countdown "Your visit is in 3 hours". WhatsApp template reminder_3h:
+"Assalam-o-Alaikum [Name]! Reminder: Your table at [Restaurant] is booked today at [Time], Table [Table No]. Are you still coming? Reply YES to start preparation, or NO to cancel. - WaitZero"
+Buttons: "Yes, I'm Coming" green, "Can't Come" red outline. If Yes: status Preparing, kitchen queue updates, toast "Kitchen has started preparing your food", WhatsApp reply "Thank you! Your food preparation has started. See you at [Time]." If No: status Cancelled, table released to Free, refund calculated per rules, WhatsApp "Your booking has been cancelled. Refund of Rs. [Amount] will be sent in 2-3 working days."
+Step 7 - Arrival and Dining:
+Show big green button "Main Table Par Aa Gaya Hoon / I'm At My Table" with table number. On click: status Served, restaurant dashboard gets flashing alert, WhatsApp template arrived_alert to restaurant: "[Customer Name] has arrived at Table [Table No]. Please serve food now." Customer sees "Your food is being served. Enjoy your meal!"
+Then show 2 large buttons: "Ask for Bill" and "Order Another Item". Order Another Item opens menu again, adds items, updates Total, Advance stays same, Remaining increases, kitchen gets new items. Ask for Bill shows Final Bill page: Itemized list with qty and price, Subtotal, Loyalty discount if applied, Total, Advance Paid (deducted), Remaining to Pay, Payment options Cash / Card / Easypaisa / JazzCash, Pay Now button, after payment status Completed, Download Receipt button, Rate Your Experience 5 stars.
+
+RESTAURANT DASHBOARD - #/restaurant - FIELD BY FIELD:
+Sidebar: Overview, Live Orders, Verification Queue, Tables, Menu Manager, Kitchen Queue, Payments, Customers, Analytics, Reviews, WhatsApp Settings, Profile & Plan.
+Overview: Stat cards with live counts from real data: Today's Bookings, Pending Verifications (red badge count), Tables Occupied (e.g. 8/15), Today's Revenue (sum of advances + completed bills today), No-Show Risk % (formula: cancelled + no-show / total bookings * 100). Chart: Today's bookings by hour (12 PM to 10 PM bar chart). Recent bookings list. If new restaurant, show onboarding checklist.
+Verification Queue: List sorted by newest first. Each card: Customer Name, Phone, Booking ID, Date/Time, Table, Total, Advance, Payment Method, Transaction ID, Screenshot preview (click to enlarge), Gemini panel with 5 checks and confidence. Buttons: Approve & Send WhatsApp Confirmation (green), Reject with Reason (red, opens textarea for reason, e.g. "Screenshot unclear" or "Amount incorrect", on reject customer gets WhatsApp with reason and option to re-upload). Approve action: status Confirmed, table Reserved, WhatsApp confirmation sent, toast "Approved and WhatsApp sent", notification to customer.
+Live Orders: Table/cards with filters All / Pending / Confirmed / Preparing / Served / Completed / Cancelled, search by customer name or booking ID, sort by time. Each order: customer, time, table, items count, total, status badge, buttons View Details, Change Status dropdown, Mark No-Show (if customer does not arrive 30 mins after time, status NoShow, table released). Arrival alert: When customer clicks "I'm At My Table", show flashing banner at top of dashboard "[Customer Name] has arrived at Table [Table No] - Serve Food Now" with Serve Food button and sound-style highlight, auto-dismiss after served.
+Tables: Visual grid of tables created by restaurant. Each table card: Table No, Seats, Location, Status badge Free green / Reserved yellow / Occupied red / Cleaning grey, Current booking if any (customer name + time), buttons: View Booking, Release Table (sets Free), Mark Cleaning (sets Cleaning, then Mark Free). Add New Table button with form.
+Menu Manager: Full CRUD. Add New Dish form fields: Dish Name, Price PKR, Category dropdown, Veg/Non-Veg toggle, Description, Available toggle. List grouped by category, each row: name, price, category, Available toggle switch, Edit button (opens edit form), Delete button (confirm modal "Are you sure?"), Mark Out of Stock button. Changes instantly reflect in Customer menu.
+Kitchen Queue: Only orders with status Preparing (customer said Yes at T-3h) appear here. Each card: Order No, Table No, Customer Name, Time, Items with qty, Prep Time estimate by Gemini per item: Biryani 15 mins, Karahi 25 mins, BBQ Platter 35 mins, Kabab 20 mins, Naan 5 mins, total prep time sum. Buttons: Start Prep (status Preparing, timer starts), Ready to Serve (status Served, notifies customer "Your food is ready"). Priority sorted by booking time ascending, overdue orders highlighted red if prep time exceeded.
+Payments: Summary cards: Advance Received Today, Remaining to Collect, Total Settled This Month, Pending Settlements. Table: Date, Booking ID, Customer, Method, Transaction ID, Amount, Gemini Status, Settlement Status (Received/Pending). Editable Easypaisa/JazzCash numbers section. Download CSV button generates real CSV file from real payments data with headers Date, Booking ID, Customer, Amount, Method, Transaction ID.
+Customers: Table: Customer Name, Phone, Total Visits, Total Spent, Last Visit Date, Loyalty Points, Average Rating Given. Search box. Send Offer button opens WhatsApp template preview with offer text and Send button (saves notification).
+Analytics: Cards: Total Revenue (sum), Total Bookings, Average Order Value (Total Revenue / Total Bookings), No-Show Rate %, Repeat Customer Rate %. Charts: Revenue Last 7 Days bar chart, Peak Hours chart (bookings per hour, highlight peak Friday 7-9 PM), Most Ordered Items top 5 list with counts, Bookings by City. AI Insight box: Gemini-generated insight based on real data, e.g. "Friday bookings have higher no-show risk, send reminder 4 hours before" or "Chicken Karahi is your best seller, promote it on Friday". If no data, show "Analytics will appear after your first bookings".
+Reviews: List of real reviews from customers: customer name, rating stars, comment, date, booking ID, Reply box with Save Reply button. Average rating summary with star breakdown 5 stars count, 4 stars count, etc.
+WhatsApp Settings - FULL DETAIL:
+Section title "Connect Your Own WhatsApp API - Each restaurant uses its own WhatsApp number".
+Provider dropdown: Meta WhatsApp Business API (recommended), Twilio, 360dialog, WATI. Help text per provider with link to get API.
+Fields:
+Phone Number ID: text field, required, placeholder "e.g. 123456789012345", help "Found in Meta Business Manager > WhatsApp > API Setup".
+WhatsApp Business Account ID (WABA ID): text field, required.
+Access Token: password field with Show/Hide eye, required, placeholder "EAA...", warning "Keep your token secret, never share it".
+Business Phone Number: phone field 03xx-xxxxxxx, this is the number customers will see messages from.
+Template Names: 4 text fields with defaults: booking_confirmed, reminder_3h, arrived_alert, bill_ready. Each template shows preview with variables {{1}} = Customer Name, {{2}} = Restaurant Name, {{3}} = Date, {{4}} = Time, {{5}} = Table No.
+Buttons: Save API (validates all fields, shows toast "WhatsApp API saved"), Test Connection (simulates API call, shows Connected green tick with "Connected successfully, Business Name: [Restaurant Name]" or error "Connection failed - Check Phone Number ID and Token"), Send Test WhatsApp (opens preview phone chat and sends test message "This is a test message from [Restaurant Name] via WaitZero. Your WhatsApp API is working!").
+Status badge: Connected green / Not Connected grey / Error red. Last tested time shown. If not connected, show note: "Using WaitZero Demo WhatsApp until you connect your API - messages will still be simulated in-app and saved in Notifications." Each restaurant's settings are saved separately per restaurantId.
+Profile & Plan: Restaurant name, address, Google Maps link, opening hours, cuisine, logo, Current Plan Free badge, Upgrade to Pro Coming Soon button, Edit and Save works with toast.
+
+ADMIN PANEL - #/ad-bs - FULL DETAIL:
+FIRST VISIT LOGIC: If no admin exists in localStorage, #/ad-bs shows SETUP WIZARD in 3 steps with progress bar:
+Step 1 Create Super Admin: Full Name, Email, Password (min 8 chars, 1 number), Phone, Confirm Password. Validation same as signup. This is the admin's own account, created by the first visitor.
+Step 2 Platform Setup: Platform Name default WaitZero (editable), Support Email field REQUIRED - Admin must enter their OWN support email here, placeholder "Enter your support email, e.g. yourname@gmail.com", help text "This email will be shown in the footer and contact page. You can change it later in Admin Settings. No domain is required." Support WhatsApp Number field REQUIRED - Admin enters their own WhatsApp number, Commission % default 5% (number 0-20), Default Currency PKR (fixed), Default City Islamabad.
+Step 3 Finish: Success screen with checkmark, platform summary showing the Support Email and Support WhatsApp the Admin just entered, button "Go to Admin Login".
+AFTER SETUP: #/ad-bs always shows Admin Login form first (Email, Password, Login). No demo admin. After login show Admin Dashboard with left sidebar.
+Admin Sidebar: Dashboard, Restaurants, Customers, All Bookings, Payments, WhatsApp Health, Pricing Control, Announcements, Audit Log, Settings.
+Dashboard Overview: Stat cards with live counts: Total Customers, Total Restaurants, Total Bookings, Total Revenue (sum of all completed bookings), Advance Collected (sum of advances), No-Show Rate % (formula), Active Restaurants Today. Weekly bookings bar chart (Mon-Sun), Revenue last 7 days chart. Recent activity list.
+Manage Restaurants: Table: Restaurant Name, Owner Name, City, Phone, Plan Free/Pro, Status Pending/Approved/Suspended, Created Date, Total Bookings, Actions: View Details (opens full restaurant profile + menu + tables), Approve (only for Pending, sets Approved and Live, sends notification to restaurant), Suspend (opens reason box, sets Suspended, restaurant disappears from Landing Page, existing bookings stay), Unsuspend, Delete (confirm modal, only if no active bookings).
+Manage Customers: Table: Name, Phone, Email, City, Total Bookings, Total Spent, Loyalty Points, Status Active/Blocked, Actions: View (shows all bookings of customer), Block/Unblock (blocked customer cannot login, shows blocked message).
+All Bookings: Full list with filters Today / Pending / Confirmed / Preparing / Served / Completed / Cancelled / No-Show, search by customer name, phone, booking ID, restaurant name, sort by date/time. Click booking to see full timeline, payment screenshot, Gemini result, WhatsApp messages sent.
+Payments: Table: Date, Booking ID, Customer, Restaurant, Method Easypaisa/JazzCash, Transaction ID, Amount, Gemini Status Verified/Failed, Settlement Status. Filter by method, by status. Total advance collected card.
+WhatsApp Health: Table: Restaurant Name, Provider, Business Phone, Status Connected/Not Connected, Last Message Sent Time, Total Messages Sent. If restaurant not connected, show warning.
+Pricing Control: Edit Free Price (default 0), Pro Price (default 4999), Pro Status dropdown Coming Soon / Live, Commission % (default 5%), Save button updates Pricing page for all users, toast "Pricing updated".
+Announcements: Add Announcement form: Title, Message, Show On (Landing Page / Customer Dashboard / Both), Start Date, End Date, Active toggle. List of announcements with Edit/Delete, Active badge.
+Audit Log: Table: Time, Admin Name, Action (e.g. Approved Savour Foods, Suspended XYZ, Changed Pro Price to 5999, Blocked Customer Ahmed, Changed Support Email), Details. Every admin action must be logged here automatically.
+Admin Settings - EMAIL EDITABLE HERE:
+Settings page fields, all editable and saved, with Save button and toast "Settings saved - Updated everywhere":
+Platform Name: text field, default WaitZero, editable.
+Support Email: text field, required, shows current value set in setup, Admin can change it anytime to any email they own, help text "This email is shown in the footer, contact page, and support page. Change it whenever you want, no domain purchase needed."
+Support WhatsApp: phone field, editable anytime.
+Commission %: number field 0-20, editable.
+Change Password: Current Password, New Password, Confirm Password.
+On Save, footer, contact page, landing page, and support page must instantly show the new Support Email and Support WhatsApp. Never hardcode an email after this - always read from Admin Settings.
+
+WHATSAPP TEMPLATES - EXACT TEXTS TO USE:
+booking_confirmed: "Assalam-o-Alaikum {{1}}! Your booking at {{2}} is CONFIRMED for {{3}}, {{4}}, Table {{5}}, {{6}} guests. Your order: {{7}}. Total: Rs. {{8}}. Advance Received: Rs. {{9}}. Remaining: Rs. {{10}} payable at restaurant. Please arrive on time. - WaitZero"
+reminder_3h: "Assalam-o-Alaikum {{1}}! Reminder: Your table at {{2}} is booked today at {{4}}, Table {{5}}. Are you still coming? Reply YES to start preparation, or NO to cancel. - WaitZero"
+arrived_alert (to restaurant): "{{1}} has arrived at Table {{5}} at {{2}}. Please serve food now. Order: {{7}}."
+bill_ready: "Assalam-o-Alaikum {{1}}! Your bill at {{2}} is ready. Total: Rs. {{8}}, Advance Paid: Rs. {{9}}, Remaining: Rs. {{10}}. Please pay at counter or via Easypaisa/JazzCash. Thank you for dining with us! - WaitZero"
+Show all WhatsApp messages in a phone-style WhatsApp chat panel with green header, restaurant name, customer name, message bubbles, double blue ticks, time. All messages also saved in Notifications. Show label "Sent via: [Restaurant's WhatsApp API - Connected]" or "Sent via: WaitZero Demo" based on settings.
+
+GOOGLE TECHNOLOGY - SHOW IN APP:
+Show in footer and in a dedicated "Built with Google" section with badges and one-line description each:
+Gemini AI: Screenshot verification, prep time estimation, smart insights, menu recommendations.
+Firebase: Auth for login/signup, Firestore Realtime Database for live orders and table status, Storage for payment screenshots and logos.
+Google Maps Platform: Restaurant location, ETA, directions, distance calculation.
+Google Cloud: Hosting and scalable backend.
+BigQuery: Restaurant analytics, peak hours, no-show prediction, revenue reports.
+Add architecture text: Customer App -> Gemini Verification -> Firebase Firestore -> Restaurant Dashboard -> WhatsApp API -> Admin Panel.
+
+JUDGE TEST FLOW - BUILD THE APP SO THIS FLOW WORKS PERFECTLY:
+Judge Flow 1 - Restaurant: Sign up as Restaurant > Complete onboarding (profile, 5 dishes, 3 tables, payment numbers) > Go Live > Wait for admin approval.
+Judge Flow 2 - Admin: Open #/ad-bs > Complete setup (create admin, enter YOUR OWN support email and WhatsApp, no domain needed) > Login > Approve the new restaurant > Change support email in Admin Settings to test it updates in footer > See it in Manage Restaurants.
+Judge Flow 3 - Customer: Sign up as Customer > Browse Restaurants > Book table 2 days in future > Add food to reach a total > Pay 50% advance, enter Transaction ID, upload screenshot > See Gemini verification PASS > Send to restaurant.
+Judge Flow 4 - Restaurant Again: Login as Restaurant > Open Verification Queue > Approve order > Customer gets WhatsApp confirmation > Customer says Yes at T-3h > Kitchen Queue shows order > Customer clicks "I'm At My Table" > Restaurant gets Serve Food alert > Customer clicks Ask for Bill > Pays remaining > Rates restaurant.
+Every step must work without errors, with toasts and status updates visible.
+
+ERROR HANDLING, EMPTY STATES, AND RULES:
+Show loading spinner when verifying screenshot, saving, or logging in. Show toast for every success and error. Show confirm modal before Cancel, Delete, Suspend, Block. Show inline validation errors under each field. Show empty states with icon, title, description, and action button for: No bookings yet, No restaurants yet, No menu items yet, No tables yet, No notifications yet, No reviews yet, No payments yet. Save all data in localStorage so it persists on refresh. No dead buttons - every button must show a result, toast, or navigate. Responsive on mobile and desktop, fast loading, no external images that break - use emoji and CSS for food images.
